@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+//
+// Enums
+//
+enum BugStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+//
+// Models
+//
+model User {
+  id             String        @id @default(cuid())
+  name           String
+  email          String        @unique
+  password       String
+  role           String
+  createdAt      DateTime      @default(now())
+
+  // Relations
+  reportedBugs   Bug[]         @relation("BugReporter")
+  assignedBugs   Bug[]         @relation("BugAssignee")
+  comments       Comment[]
+  activityLogs   ActivityLog[]
+}
+
+model Bug {
+  id             String        @id @default(cuid())
+  title          String
+  description    String
+  status         BugStatus     @default(OPEN)
+  priority       Priority      @default(MEDIUM)
+  dueDate        DateTime?
+  isDeleted      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relations
+  reporterId     String
+  reporter       User          @relation("BugReporter", fields: [reporterId], references: [id])
+
+  assignedToId   String?
+  assignedTo     User?         @relation("BugAssignee", fields: [assignedToId], references: [id])
+
+  comments       Comment[]
+  activityLogs   ActivityLog[]
+  tags           Tag[]         @relation("BugTags")
+  attachments    Attachment[]
+}
+
+model Comment {
+  id             String    @id @default(cuid())
+  content        String
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  bugId          String
+  bug            Bug       @relation(fields: [bugId], references: [id])
+
+  authorId       String
+  author         User      @relation(fields: [authorId], references: [id])
+}
+
+model ActivityLog {
+  id             String    @id @default(cuid())
+  action         String
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  userId         String
+  user           User      @relation(fields: [userId], references: [id])
+
+  bugId          String
+  bug            Bug       @relation(fields: [bugId], references: [id])
+}
+
+model Tag {
+  id             String    @id @default(cuid())
+  name           String    @unique
+  color          String?   // e.g. "#FF5733"
+
+  // Relations
+  bugs           Bug[]     @relation("BugTags")
+}
+
+model Attachment {
+  id             String    @id @default(cuid())
+  fileUrl        String
+  fileType       String
+  createdAt      DateTime  @default(now())
+
+  // Relations
+  bugId          String
+  bug            Bug       @relation(fields: [bugId], references: [id])
+}
